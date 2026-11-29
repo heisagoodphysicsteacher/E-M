@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Electromagnetism Interactive Lab: Solenoid & Long Straight Wire Magnetic Fields</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- KaTeX for Physics Formulas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <!-- Google Fonts (Inter & JetBrains Mono) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#172033',
+                            950: '#0a0f1c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom range slider styling for lab instrument aesthetics */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #7dd3fc;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 3px;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col selection:bg-sky-500 selection:text-white">
+
+    <!-- Top Navigation & Mode Switcher -->
+    <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-wide text-white flex items-center gap-2">
+                        Physics Interactive Lab
+                        <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20">Electromagnetism</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Magnetic Field Simulation for Solenoid & Long Straight Wire</p>
+                </div>
+            </div>
+
+            <!-- Mode Switcher Tabs -->
+            <div class="flex p-1 bg-slate-950 rounded-xl border border-slate-800 w-full sm:w-auto">
+                <button id="tab-solenoid" onclick="switchMode('solenoid')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-sky-600 text-white shadow-md">
+                    Mode 1: Solenoid (Coil)
+                </button>
+                <button id="tab-wire" onclick="switchMode('wire')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 text-slate-400 hover:text-white">
+                    Mode 2: Long Straight Wire
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Lab Workspace: Simulation First (Left/Top), Controls & Formulas (Right/Bottom) -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Primary Visual Focus: Interactive Simulation Canvas & Teacher Notes (7 Columns on Desktop, First on Mobile) -->
+        <div class="lg:col-span-7 flex flex-col gap-5">
+            
+            <!-- 1. Interactive Simulation Canvas Container -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
+                    <div class="flex items-center gap-2">
+                        <span class="relative flex h-2.5 w-2.5">
+                          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                        </span>
+                        <h2 class="text-sm font-bold text-slate-200" id="canvas-title">Solenoid Longitudinal Cross-Section Magnetic Field</h2>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs text-slate-400">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> N Pole (Field Out)</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span> S Pole (Field In)</span>
+                    </div>
+                </div>
+
+                <!-- Canvas Wrapper (Zero floating overlays inside canvas so field lines are 100% unobstructed) -->
+                <div id="canvas-wrapper" class="relative w-full h-[380px] sm:h-[440px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden cursor-crosshair select-none">
+                    <canvas id="simCanvas" class="w-full h-full block"></canvas>
+                </div>
+
+                <!-- Clean Status & Right-Hand Grip Rule Bar Below Canvas (Never overlapping canvas) -->
+                <div class="mt-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <div id="righthand-panel" class="flex-1 bg-slate-950/90 border border-amber-500/30 rounded-xl px-3.5 py-2.5 flex items-start gap-2.5 transition-all duration-200">
+                        <span class="text-base leading-none mt-0.5">👍</span>
+                        <div>
+                            <span class="text-xs font-bold text-amber-400 block">Right-Hand Grip Rule</span>
+                            <p id="righthand-overlay-text" class="text-xs leading-relaxed text-slate-300 mt-0.5">
+                                Top wires carry current into page (⊗) and bottom wires out of page (⊙). Curl right-hand fingers upward across the front: your right thumb points Left (North Pole).
+                            </p>
+                        </div>
+                    </div>
+
+                    <div id="compass-readout" class="bg-slate-950/90 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-col justify-center shrink-0 text-xs transition-opacity duration-200">
+                        <div class="font-mono text-slate-300">
+                            Compass: <span id="compass-angle-text" class="text-sky-400 font-bold">180°</span>
+                            <span id="compass-pos-text" class="text-slate-500 ml-1">(0, 0)</span>
+                        </div>
+                        <div id="compass-vec-text" class="font-mono text-[11px] text-emerald-400 mt-0.5">
+                            B̂ = (-1.00, 0.00)
+                        </div>
+                        <div class="text-[11px] text-slate-400 mt-1 flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5 text-sky-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" /></svg>
+                            <span>Move cursor or drag on canvas</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. Physics Teacher's Lab Notes & Key Concepts -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex-1">
+                <div class="flex items-center gap-2.5 mb-3">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-white">Physics Lab Notes</h3>
+                        <p class="text-xs text-slate-400">Observation Highlights & Conceptual Analysis</p>
+                    </div>
+                </div>
+
+                <div id="teacher-notes" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs leading-relaxed text-slate-300">
+                    <!-- Dynamically populated by JS based on mode -->
+                </div>
+            </section>
+
+        </div>
+
+        <!-- Secondary Panel: Parameter Controls & Live Physics Calculations (5 Columns on Desktop) -->
+        <div class="lg:col-span-5 flex flex-col gap-5">
+            
+            <!-- 3. Experiment Parameter Controls -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                <div class="flex items-center justify-between mb-3 pb-3 border-b border-slate-800">
+                    <h2 class="text-base font-bold text-slate-100 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                        Experiment Controls
+                    </h2>
+                    <button onclick="resetParameters()" class="text-xs text-slate-400 hover:text-sky-400 transition-colors flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800/60 hover:bg-slate-800">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                        Reset
+                    </button>
+                </div>
+
+                <!-- Quick Experiment Presets -->
+                <div class="mb-5">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-2">Quick Presets</span>
+                    <div id="preset-buttons" class="grid grid-cols-3 gap-2">
+                        <!-- Dynamically populated per mode -->
+                    </div>
+                </div>
+
+                <!-- Shared Parameter: Current I -->
+                <div class="mb-5">
+                    <div class="flex justify-between items-center mb-1.5">
+                        <label for="slider-current" class="text-sm font-medium text-slate-300">
+                            Current <span class="font-mono text-sky-400 font-bold">I</span>
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <span id="val-current" class="font-mono text-sm font-bold px-2.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">+5.0 A</span>
+                            <button onclick="reverseCurrent()" title="Reverse Current Direction (±I)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 hover:text-white border border-slate-700 transition-colors flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" /></svg>
+                                Reverse (±I)
+                            </button>
+                        </div>
+                    </div>
+                    <input type="range" id="slider-current" min="-10" max="10" step="0.5" value="5" class="w-full">
+                    <div class="flex justify-between text-[11px] text-slate-500 font-mono mt-1">
+                        <span id="current-min-label">-10.0 A (Right = N)</span>
+                        <span>0 A</span>
+                        <span id="current-max-label">+10.0 A (Left = N)</span>
+                    </div>
+                </div>
+
+                <!-- Solenoid Controls: Number of Turns N & Solenoid Length L -->
+                <div id="controls-solenoid" class="space-y-5">
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label for="slider-turns" class="text-sm font-medium text-slate-300">
+                                Number of Turns <span class="font-mono text-sky-400 font-bold">N</span>
+                            </label>
+                            <span id="val-turns" class="font-mono text-sm font-bold px-2.5 py-0.5 rounded bg-slate-800 text-sky-400 border border-slate-700">200 turns</span>
+                        </div>
+                        <input type="range" id="slider-turns" min="50" max="500" step="10" value="200" class="w-full">
+                        <div class="flex justify-between text-[11px] text-slate-500 font-mono mt-1">
+                            <span>50 turns</span>
+                            <span>250 turns</span>
+                            <span>500 turns</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label for="slider-length" class="text-sm font-medium text-slate-300">
+                                Solenoid Length <span class="font-mono text-sky-400 font-bold">L</span>
+                            </label>
+                            <span id="val-length" class="font-mono text-sm font-bold px-2.5 py-0.5 rounded bg-slate-800 text-sky-400 border border-slate-700">15.0 cm</span>
+                        </div>
+                        <input type="range" id="slider-length" min="5" max="30" step="0.5" value="15" class="w-full">
+                        <div class="flex justify-between text-[11px] text-slate-500 font-mono mt-1">
+                            <span>5.0 cm</span>
+                            <span>17.5 cm</span>
+                            <span>30.0 cm</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Long Straight Wire Controls: Observation Point Distance r -->
+                <div id="controls-wire" class="space-y-5 hidden">
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label for="slider-radius" class="text-sm font-medium text-slate-300">
+                                Point P Distance <span class="font-mono text-sky-400 font-bold">r</span>
+                            </label>
+                            <span id="val-radius" class="font-mono text-sm font-bold px-2.5 py-0.5 rounded bg-slate-800 text-sky-400 border border-slate-700">5.0 cm</span>
+                        </div>
+                        <input type="range" id="slider-radius" min="1" max="15" step="0.5" value="5" class="w-full">
+                        <div class="flex justify-between text-[11px] text-slate-500 font-mono mt-1">
+                            <span>1.0 cm</span>
+                            <span>8.0 cm</span>
+                            <span>15.0 cm</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visual Aid Toggles -->
+                <div class="mt-6 pt-4 border-t border-slate-800">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-3">Display Options</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-850 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+                            <input type="checkbox" id="toggle-fieldlines" checked class="w-4 h-4 rounded text-sky-500 bg-slate-900 border-slate-700 focus:ring-sky-500">
+                            <span class="text-xs font-medium text-slate-200">Show Field Lines</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-850 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+                            <input type="checkbox" id="toggle-compass" checked class="w-4 h-4 rounded text-sky-500 bg-slate-900 border-slate-700 focus:ring-sky-500">
+                            <span class="text-xs font-medium text-slate-200">Show Compass Probe</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-850 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+                            <input type="checkbox" id="toggle-animate" checked class="w-4 h-4 rounded text-sky-500 bg-slate-900 border-slate-700 focus:ring-sky-500">
+                            <span class="text-xs font-medium text-slate-200">Animate Field Flow</span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. Live Physics Formula & Calculation Panel -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800">
+                    <h2 class="text-base font-bold text-slate-100 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        Live Formula & Calculation
+                    </h2>
+                    <span class="text-[11px] font-mono text-slate-400">$\mu_0 = 4\pi \times 10^{-7}\text{ T}\cdot\text{m/A}$</span>
+                </div>
+
+                <!-- Symbolic Formula Display -->
+                <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl p-3.5 mb-4 flex items-center justify-between gap-2">
+                    <div>
+                        <span class="text-xs text-slate-400 block mb-1" id="formula-title">Ideal Solenoid Interior Magnetic Field:</span>
+                        <div id="formula-display" class="text-lg text-sky-300 font-medium">
+                            $$B = \mu_0 n I = \mu_0 \frac{N}{L} I$$
+                        </div>
+                    </div>
+                    <div class="text-right text-xs text-slate-400" id="formula-extra">
+                        <!-- Dynamic turns density n or distance r -->
+                    </div>
+                </div>
+
+                <!-- Substituted Values & Calculated Results -->
+                <div class="space-y-3">
+                    <div class="bg-slate-850 rounded-xl p-3 border border-slate-800">
+                        <span class="text-xs text-slate-400 block mb-1">Substituted Calculation:</span>
+                        <div id="calculation-steps" class="text-sm text-slate-200 overflow-x-auto py-1">
+                            <!-- KaTeX rendered dynamically -->
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-gradient-to-br from-slate-850 to-slate-900 rounded-xl p-3.5 border border-sky-500/30">
+                            <span class="text-xs text-slate-400 block mb-1">Field Magnitude <span class="font-mono text-sky-400">|B|</span></span>
+                            <div id="result-magnitude" class="text-xl sm:text-2xl font-mono font-bold text-sky-400">
+                                8.38 mT
+                            </div>
+                        </div>
+                        <div class="bg-gradient-to-br from-slate-850 to-slate-900 rounded-xl p-3.5 border border-amber-500/30">
+                            <span class="text-xs text-slate-400 block mb-1">Direction / Polarity</span>
+                            <div id="result-direction" class="text-sm sm:text-base font-bold text-amber-400 mt-0.5 leading-snug">
+                                Left: North Pole, Right: South Pole
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
+        Interactive Physics Simulation • Real-Time Electromagnetic Field Modeling & Calculations
+    </footer>
+
+    <script>
+        /**
+         * Electromagnetism Interactive Lab Core Logic
+         * Pure Vanilla JS + HTML5 Canvas + KaTeX
+         */
+
+        // Vacuum permeability constant (T·m/A)
+        const MU_0 = 4 * Math.PI * 1e-7;
+
+        // Global application state (defaults to Solenoid mode with Left = North Pole for +I)
+        const state = {
+            mode: 'solenoid',       // 'solenoid' or 'wire'
+            current: 5.0,           // Current I (A), range -10.0 to +10.0
+            turns: 200,             // Solenoid total turns N, range 50 to 500
+            length: 15.0,           // Solenoid length L (cm), range 5.0 to 30.0
+            radius: 5.0,            // Wire observation distance r (cm), range 1.0 to 15.0
+            showFieldLines: true,   // Show magnetic field lines
+            showCompass: true,      // Show virtual compass probe
+            animateFlow: true,      // Animate field flow pulses
+            compassPos: { x: null, y: null },
+            isDragging: false,
+            animOffset: 0
+        };
+
+        // DOM references
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const canvasWrapper = document.getElementById('canvas-wrapper');
+
+        // Initialize KaTeX, listeners, and canvas loop
+        window.addEventListener('DOMContentLoaded', () => {
+            if (window.renderMathInElement) {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false }
+                    ]
+                });
+            }
+
+            setupEventListeners();
+            resizeCanvas();
+            state.compassPos = {
+                x: canvasWrapper.clientWidth * 0.5,
+                y: canvasWrapper.clientHeight * 0.5
+            };
+            switchMode('solenoid');
+            requestAnimationFrame(animationLoop);
+        });
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+        });
+
+        function resizeCanvas() {
+            const rect = canvasWrapper.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function setupEventListeners() {
+            document.getElementById('slider-current').addEventListener('input', (e) => {
+                state.current = parseFloat(e.target.value);
+                updateUI();
+            });
+            document.getElementById('slider-turns').addEventListener('input', (e) => {
+                state.turns = parseInt(e.target.value, 10);
+                updateUI();
+            });
+            document.getElementById('slider-length').addEventListener('input', (e) => {
+                state.length = parseFloat(e.target.value);
+                updateUI();
+            });
+            document.getElementById('slider-radius').addEventListener('input', (e) => {
+                state.radius = parseFloat(e.target.value);
+                updateUI();
+            });
+
+            // Display option toggles
+            document.getElementById('toggle-fieldlines').addEventListener('change', (e) => {
+                state.showFieldLines = e.target.checked;
+            });
+            document.getElementById('toggle-compass').addEventListener('change', (e) => {
+                state.showCompass = e.target.checked;
+                document.getElementById('compass-readout').style.opacity = state.showCompass ? '1' : '0.35';
+            });
+            document.getElementById('toggle-animate').addEventListener('change', (e) => {
+                state.animateFlow = e.target.checked;
+            });
+
+            // Canvas mouse & touch interaction (updates compass probe, and allows dragging Point P in Wire mode)
+            const handlePointerMove = (clientX, clientY, isDrag) => {
+                const rect = canvasWrapper.getBoundingClientRect();
+                const x = Math.max(16, Math.min(rect.width - 16, clientX - rect.left));
+                const y = Math.max(16, Math.min(rect.height - 16, clientY - rect.top));
+                state.compassPos = { x, y };
+
+                // In Wire mode, dragging near the horizontal radial axis updates distance r interactively
+                if (isDrag && state.mode === 'wire') {
+                    const cx = rect.width / 2;
+                    const cy = rect.height / 2;
+                    const maxRadius = Math.min(rect.width, rect.height) * 0.44;
+                    if (Math.abs(y - cy) < 28 && x > cx + 25) {
+                        const clampedPx = Math.max(35, Math.min(maxRadius, x - cx));
+                        const newR = 1 + ((clampedPx - 35) / (maxRadius - 35)) * 14;
+                        state.radius = Math.round(newR * 2) / 2;
+                        document.getElementById('slider-radius').value = state.radius;
+                        updateUI();
+                    }
+                }
+            };
+
+            canvasWrapper.addEventListener('mousedown', (e) => {
+                state.isDragging = true;
+                handlePointerMove(e.clientX, e.clientY, true);
+            });
+            window.addEventListener('mousemove', (e) => {
+                const rect = canvasWrapper.getBoundingClientRect();
+                const isInside = e.clientX >= rect.left && e.clientX <= rect.right &&
+                                 e.clientY >= rect.top && e.clientY <= rect.bottom;
+                if (state.isDragging || isInside) {
+                    handlePointerMove(e.clientX, e.clientY, state.isDragging);
+                }
+            });
+            window.addEventListener('mouseup', () => {
+                state.isDragging = false;
+            });
+
+            canvasWrapper.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 0) {
+                    state.isDragging = true;
+                    handlePointerMove(e.touches[0].clientX, e.touches[0].clientY, true);
+                }
+            }, { passive: true });
+            canvasWrapper.addEventListener('touchmove', (e) => {
+                if (state.isDragging && e.touches.length > 0) {
+                    handlePointerMove(e.touches[0].clientX, e.touches[0].clientY, true);
+                }
+            }, { passive: true });
+            canvasWrapper.addEventListener('touchend', () => {
+                state.isDragging = false;
+            });
+        }
+
+        function switchMode(newMode) {
+            state.mode = newMode;
+            const tabSolenoid = document.getElementById('tab-solenoid');
+            const tabWire = document.getElementById('tab-wire');
+            const controlsSolenoid = document.getElementById('controls-solenoid');
+            const controlsWire = document.getElementById('controls-wire');
+            const presetsEl = document.getElementById('preset-buttons');
+
+            if (newMode === 'solenoid') {
+                tabSolenoid.className = "flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-sky-600 text-white shadow-md";
+                tabWire.className = "flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 text-slate-400 hover:text-white";
+                controlsSolenoid.classList.remove('hidden');
+                controlsWire.classList.add('hidden');
+                document.getElementById('canvas-title').textContent = "Solenoid Longitudinal Cross-Section Magnetic Field";
+                document.getElementById('current-min-label').textContent = "-10.0 A (Right = N)";
+                document.getElementById('current-max-label').textContent = "+10.0 A (Left = N)";
+
+                presetsEl.innerHTML = `
+                    <button onclick="applyPreset('sol-left-n')" class="px-2.5 py-2 rounded-xl bg-slate-850 hover:bg-slate-800 border border-slate-700/80 text-xs font-medium text-slate-200 transition-colors text-center">
+                        Standard (Left = N)
+                    </button>
+                    <button onclick="applyPreset('sol-right-n')" class="px-2.5 py-2 rounded-xl bg-slate-850 hover:bg-slate-800 border border-slate-700/80 text-xs font-medium text-slate-200 transition-colors text-center">
+                        Reversed (Right = N)
+                    </button>
+                    <button onclick="applyPreset('sol-high-n')" class="px-2.5 py-2 rounded-xl bg-slate-850 hover:bg-slate-800 border border-slate-700/80 text-xs font-medium text-slate-200 transition-colors text-center">
+                        High Turn Density
+                    </button>
+                `;
+            } else {
+                tabWire.className = "flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-sky-600 text-white shadow-md";
+                tabSolenoid.className = "flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 text-slate-400 hover:text-white";
+                controlsWire.classList.remove('hidden');
+                controlsSolenoid.classList.add('hidden');
+                document.getElementById('canvas-title').textContent = "Long Straight Wire Cross-Section Magnetic Field";
+                document.getElementById('current-min-label').textContent = "-10.0 A (Into ⊗)";
+                document.getElementById('current-max-label').textContent = "+10.0 A (Out ⊙)";
+
+                presetsEl.innerHTML = `
+                    <button onclick="applyPreset('wire-out')" class="px-2.5 py-2 rounded-xl bg-slate-850 hover:bg-slate-800 border border-slate-700/80 text-xs font-medium text-slate-200 transition-colors text-center">
+                        Out of Page (⊙ CCW)
+                    </button>
+                    <button onclick="applyPreset('wire-in')" class="px-2.5 py-2 rounded-xl bg-slate-850 hover:bg-slate-800 border border-slate-700/80 text-xs font-medium text-slate-200 transition-colors text-center">
+                        Into Page (⊗ CW)
+                    </button>
+                    <button onclick="applyPreset('wire-close')" class="px-2.5 py-2 rounded-xl bg-slate-850 hover:bg-slate-800 border border-slate-700/80 text-xs font-medium text-slate-200 transition-colors text-center">
+                        Close Probe (r = 2 cm)
+                    </button>
+                `;
+            }
+
+            updateUI();
+        }
+
+        function applyPreset(presetId) {
+            if (presetId === 'sol-left-n') {
+                state.current = 5.0;
+                state.turns = 200;
+                state.length = 15.0;
+            } else if (presetId === 'sol-right-n') {
+                state.current = -5.0;
+                state.turns = 200;
+                state.length = 15.0;
+            } else if (presetId === 'sol-high-n') {
+                state.current = 8.0;
+                state.turns = 500;
+                state.length = 10.0;
+            } else if (presetId === 'wire-out') {
+                state.current = 5.0;
+                state.radius = 5.0;
+            } else if (presetId === 'wire-in') {
+                state.current = -5.0;
+                state.radius = 5.0;
+            } else if (presetId === 'wire-close') {
+                state.current = 8.0;
+                state.radius = 2.0;
+            }
+            syncSliders();
+            updateUI();
+        }
+
+        function reverseCurrent() {
+            state.current = -state.current;
+            syncSliders();
+            updateUI();
+        }
+
+        function resetParameters() {
+            state.current = 5.0;
+            state.turns = 200;
+            state.length = 15.0;
+            state.radius = 5.0;
+            syncSliders();
+            updateUI();
+        }
+
+        function syncSliders() {
+            document.getElementById('slider-current').value = state.current;
+            document.getElementById('slider-turns').value = state.turns;
+            document.getElementById('slider-length').value = state.length;
+            document.getElementById('slider-radius').value = state.radius;
+        }
+
+        function formatMagneticField(tesla) {
+            const absT = Math.abs(tesla);
+            if (absT === 0) return "0.00 μT";
+            if (absT >= 1e-3) {
+                return `${(absT * 1e3).toFixed(2)} mT`;
+            } else {
+                return `${(absT * 1e6).toFixed(2)} μT`;
+            }
+        }
+
+        function updateUI() {
+            const currentSign = state.current > 0 ? '+' : '';
+            const currentEl = document.getElementById('val-current');
+            currentEl.textContent = `${currentSign}${state.current.toFixed(1)} A`;
+            currentEl.className = `font-mono text-sm font-bold px-2.5 py-0.5 rounded bg-slate-800 border border-slate-700 ${
+                state.current > 0 ? 'text-amber-400' : (state.current < 0 ? 'text-rose-400' : 'text-slate-400')
+            }`;
+
+            document.getElementById('val-turns').textContent = `${state.turns} turns`;
+            document.getElementById('val-length').textContent = `${state.length.toFixed(1)} cm`;
+            document.getElementById('val-radius').textContent = `${state.radius.toFixed(1)} cm`;
+
+            const formulaTitle = document.getElementById('formula-title');
+            const formulaDisplay = document.getElementById('formula-display');
+            const formulaExtra = document.getElementById('formula-extra');
+            const calcSteps = document.getElementById('calculation-steps');
+            const resMag = document.getElementById('result-magnitude');
+            const resDir = document.getElementById('result-direction');
+            const rhText = document.getElementById('righthand-overlay-text');
+            const teacherNotes = document.getElementById('teacher-notes');
+
+            const absI = Math.abs(state.current);
+
+            if (state.mode === 'solenoid') {
+                // Solenoid: B = μ0 * n * I = μ0 * (N / L) * I
+                const LMeters = state.length / 100;
+                const n = state.turns / LMeters;
+                const B = MU_0 * n * absI;
+
+                formulaTitle.textContent = "Ideal Solenoid Interior Magnetic Field:";
+                formulaDisplay.innerHTML = `$$B = \\mu_0 n I = \\mu_0 \\frac{N}{L} I$$`;
+                formulaExtra.innerHTML = `Turn density $n = \\frac{${state.turns}}{${LMeters.toFixed(2)}} = ${Math.round(n)}\\text{ turns/m}$`;
+
+                calcSteps.innerHTML = `$$B = (4\\pi \\times 10^{-7}) \\times \\frac{${state.turns}}{${LMeters.toFixed(2)}} \\times ${absI.toFixed(1)}$$`;
+                resMag.textContent = formatMagneticField(B);
+
+                if (state.current > 0) {
+                    resDir.textContent = "Left: North Pole, Right: South Pole";
+                    resDir.className = "text-sm sm:text-base font-bold text-amber-400 mt-0.5 leading-snug";
+                    rhText.innerHTML = "Top wires carry current <strong class='text-sky-400'>into page (⊗)</strong> and bottom wires <strong class='text-amber-400'>out of page (⊙)</strong>. Curl your right fingers upward across the front: your right thumb points <strong class='text-rose-400'>Left (North Pole)</strong>.";
+                } else if (state.current < 0) {
+                    resDir.textContent = "Left: South Pole, Right: North Pole";
+                    resDir.className = "text-sm sm:text-base font-bold text-rose-400 mt-0.5 leading-snug";
+                    rhText.innerHTML = "Top wires carry current <strong class='text-amber-400'>out of page (⊙)</strong> and bottom wires <strong class='text-sky-400'>into page (⊗)</strong>. Curl your right fingers downward across the front: your right thumb points <strong class='text-rose-400'>Right (North Pole)</strong>.";
+                } else {
+                    resDir.textContent = "Neutral (I = 0 A, No Poles)";
+                    resDir.className = "text-sm sm:text-base font-bold text-slate-400 mt-0.5 leading-snug";
+                    rhText.textContent = "Current is zero (I = 0 A), so the solenoid has no magnetic poles and zero magnetic field.";
+                }
+
+                teacherNotes.innerHTML = `
+                    <div class="bg-slate-850/90 p-3 rounded-xl border border-slate-800">
+                        <h4 class="font-bold text-sky-400 mb-1">1. Uniform Interior Field</h4>
+                        <p>Inside the solenoid, magnetic field lines are <strong>parallel and evenly spaced</strong>, running from the <strong>South (S)</strong> end to the <strong>North (N)</strong> end with strength $B = \\mu_0 n I$.</p>
+                    </div>
+                    <div class="bg-slate-850/90 p-3 rounded-xl border border-slate-800">
+                        <h4 class="font-bold text-amber-400 mb-1">2. Biot-Savart Superposition</h4>
+                        <p>Every top turn ($\\otimes$) and bottom turn ($\\odot$) creates circular fields that reinforce horizontally inside and curve around outside from <strong>N</strong> to <strong>S</strong>. Move the compass anywhere to test it!</p>
+                    </div>
+                `;
+            } else {
+                // Long Straight Wire: B = (μ0 * I) / (2 * π * r)
+                const rMeters = state.radius / 100;
+                const B = (MU_0 * absI) / (2 * Math.PI * rMeters);
+
+                formulaTitle.textContent = "Ampere's Law (Long Straight Wire):";
+                formulaDisplay.innerHTML = `$$B = \\frac{\\mu_0 I}{2\\pi r}$$`;
+                formulaExtra.innerHTML = `Distance $r = ${rMeters.toFixed(2)}\\text{ m}$`;
+
+                calcSteps.innerHTML = `$$B = \\frac{(4\\pi \\times 10^{-7}) \\times ${absI.toFixed(1)}}{2\\pi \\times ${rMeters.toFixed(2)}} = \\frac{2 \\times 10^{-7} \\times ${absI.toFixed(1)}}{${rMeters.toFixed(2)}}$$`;
+                resMag.textContent = formatMagneticField(B);
+
+                if (state.current > 0) {
+                    resDir.textContent = "Counter-Clockwise (Out ⊙)";
+                    resDir.className = "text-sm sm:text-base font-bold text-amber-400 mt-0.5 leading-snug";
+                    rhText.innerHTML = "Current flows <strong class='text-amber-400'>out of page (⊙)</strong>. Point your right thumb toward yourself; your fingers curl <strong class='text-sky-400'>counter-clockwise (CCW)</strong>.";
+                } else if (state.current < 0) {
+                    resDir.textContent = "Clockwise (Into ⊗)";
+                    resDir.className = "text-sm sm:text-base font-bold text-rose-400 mt-0.5 leading-snug";
+                    rhText.innerHTML = "Current flows <strong class='text-rose-400'>into page (⊗)</strong>. Point your right thumb into the screen; your fingers curl <strong class='text-sky-400'>clockwise (CW)</strong>.";
+                } else {
+                    resDir.textContent = "No Magnetic Field (I = 0)";
+                    resDir.className = "text-sm sm:text-base font-bold text-slate-400 mt-0.5 leading-snug";
+                    rhText.textContent = "Current is zero (I = 0 A), so no magnetic field is generated around the wire.";
+                }
+
+                teacherNotes.innerHTML = `
+                    <div class="bg-slate-850/90 p-3 rounded-xl border border-slate-800">
+                        <h4 class="font-bold text-sky-400 mb-1">1. Radial Decay ($B \\propto 1/r$)</h4>
+                        <p>Concentric field lines become wider apart farther from the wire, showing that magnetic field strength decreases inversely with distance $r$.</p>
+                    </div>
+                    <div class="bg-slate-850/90 p-3 rounded-xl border border-slate-800">
+                        <h4 class="font-bold text-amber-400 mb-1">2. Tangent Field Vector $\\vec{B}$</h4>
+                        <p>At observation Point P (or anywhere you move the compass), $\\vec{B}$ is strictly <strong>perpendicular to the radius vector</strong> and tangent to the field circle.</p>
+                    </div>
+                `;
+            }
+
+            if (window.renderMathInElement) {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false }
+                    ]
+                });
+            }
+        }
+
+        // ==========================================
+        // HTML5 Canvas Physics Simulation & Renderer
+        // ==========================================
+
+        function animationLoop() {
+            if (state.animateFlow && state.current !== 0) {
+                const speed = 0.5 + Math.abs(state.current) * 0.14;
+                state.animOffset = (state.animOffset + speed) % 1000;
+            }
+
+            drawScene();
+            requestAnimationFrame(animationLoop);
+        }
+
+        function drawScene() {
+            const w = canvasWrapper.clientWidth;
+            const h = canvasWrapper.clientHeight;
+
+            ctx.clearRect(0, 0, w, h);
+            drawBackgroundGrid(w, h);
+
+            if (state.mode === 'solenoid') {
+                drawSolenoidScene(w, h);
+            } else {
+                drawStraightWireScene(w, h);
+            }
+
+            if (state.showCompass && state.compassPos.x !== null) {
+                drawInteractiveCompass(w, h);
+            }
+        }
+
+        function drawBackgroundGrid(w, h) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(51, 65, 85, 0.25)';
+            ctx.lineWidth = 1;
+            const step = 30;
+
+            for (let x = (w / 2) % step; x < w; x += step) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+            }
+            for (let y = (h / 2) % step; y < h; y += step) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // ------------------------------------------
+        // Mode 1: Solenoid (2D Longitudinal Cross-Section View)
+        // ------------------------------------------
+        function getSolenoidGeometry(w, h) {
+            const cx = w / 2;
+            const cy = h / 2;
+            const minSolW = w * 0.26;
+            const maxSolW = w * 0.60;
+            const solW = minSolW + ((state.length - 5) / 25) * (maxSolW - minSolW);
+            const solH = Math.min(132, h * 0.34);
+            const leftX = cx - solW / 2;
+            const rightX = cx + solW / 2;
+            const topY = cy - solH / 2;
+            const bottomY = cy + solH / 2;
+            // Scale drawn cross-section turns visually between 8 and 20
+            const drawnTurns = Math.max(8, Math.min(20, Math.round(6 + ((state.turns - 50) / 450) * 14)));
+            return { cx, cy, solW, solH, leftX, rightX, topY, bottomY, drawnTurns };
+        }
+
+        function drawSolenoidScene(w, h) {
+            const { cx, cy, solW, solH, leftX, rightX, topY, bottomY, drawnTurns } = getSolenoidGeometry(w, h);
+            const I = state.current;
+            const absI = Math.abs(I);
+
+            // 1. Subtle translucent solenoid core cylinder outline & dashed central axis
+            ctx.save();
+            ctx.fillStyle = 'rgba(30, 41, 59, 0.30)';
+            ctx.beginPath();
+            ctx.roundRect(leftX, topY, solW, solH, 6);
+            ctx.fill();
+
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            // Dashed horizontal centerline axis
+            ctx.beginPath();
+            ctx.setLineDash([6, 6]);
+            ctx.moveTo(leftX - 24, cy);
+            ctx.lineTo(rightX + 24, cy);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+
+            // 2. Magnetic Field Lines
+            // STRICT RIGHT-HAND GRIP RULE:
+            // When I > 0: Top wires = INTO PAGE (⊗), Bottom wires = OUT OF PAGE (⊙)
+            // -> Right thumb points LEFT -> LEFT = NORTH POLE (N), RIGHT = SOUTH POLE (S)
+            // -> Interior lines point LEFTWARD (-1), exterior loops emerge from Left N and enter Right S!
+            if (state.showFieldLines && absI > 0) {
+                const n = state.turns / (state.length / 100);
+                const B_val = MU_0 * n * absI;
+                const normB = Math.min(1, Math.max(0.22, B_val / 0.025));
+                const numLines = Math.max(3, Math.round(2 + normB * 6));
+                const effectiveLines = numLines % 2 === 0 ? numLines + 1 : numLines;
+                const halfLines = Math.floor(effectiveLines / 2);
+
+                // +I > 0 -> interior field points LEFT (-1); -I < 0 -> interior field points RIGHT (+1)
+                const interiorDir = I > 0 ? -1 : 1;
+
+                ctx.save();
+                for (let k = -halfLines; k <= halfLines; k++) {
+                    const frac = halfLines === 0 ? 0 : k / halfLines;
+                    const yOffset = frac * (solH * 0.34);
+                    const yLine = cy + yOffset;
+
+                    ctx.strokeStyle = `rgba(56, 189, 248, ${0.38 + normB * 0.55})`;
+                    ctx.lineWidth = 1.4 + normB * 1.1;
+
+                    if (k === 0) {
+                        // Central axis field line
+                        ctx.beginPath();
+                        ctx.moveTo(22, cy);
+                        ctx.lineTo(w - 22, cy);
+                        ctx.stroke();
+
+                        const spacing = 82;
+                        const shift = ((state.animOffset * 1.7 * interiorDir) % spacing + spacing) % spacing;
+                        for (let ax = 32 + shift; ax < w - 32; ax += spacing) {
+                            drawArrowHead(ax, cy, interiorDir > 0 ? 0 : Math.PI, 8, '#7dd3fc');
+                        }
+                    } else {
+                        // Closed symmetric dipole magnetic field loops
+                        const signY = Math.sign(k);
+                        const absFrac = Math.abs(frac);
+                        const loopHeight = solH * 0.68 + (1 - absFrac * 0.52) * (h * 0.34);
+                        const loopExtendX = solW * 0.28 + (1 - absFrac * 0.42) * (w * 0.16);
+                        const outerY = cy + signY * loopHeight;
+
+                        ctx.beginPath();
+                        ctx.moveTo(leftX - 14, yLine);
+                        ctx.lineTo(rightX + 14, yLine);
+                        ctx.bezierCurveTo(
+                            rightX + loopExtendX, yLine,
+                            rightX + loopExtendX, outerY,
+                            cx, outerY
+                        );
+                        ctx.bezierCurveTo(
+                            leftX - loopExtendX, outerY,
+                            leftX - loopExtendX, yLine,
+                            leftX - 14, yLine
+                        );
+                        ctx.stroke();
+
+                        // Animated interior field arrow (points LEFT when I > 0)
+                        const innerSpan = Math.max(40, solW - 36);
+                        const innerShift = ((state.animOffset * 1.5 * interiorDir) % innerSpan + innerSpan) % innerSpan;
+                        const innerArrowX = leftX + 18 + innerShift;
+                        drawArrowHead(innerArrowX, yLine, interiorDir > 0 ? 0 : Math.PI, 7.5, '#7dd3fc');
+
+                        // Exterior return path arrows (points RIGHT from Left N to Right S when I > 0)
+                        const extDir = -interiorDir;
+                        drawArrowHead(cx, outerY, extDir > 0 ? 0 : Math.PI, 7.5, 'rgba(125, 211, 252, 0.9)');
+                    }
+                }
+                ctx.restore();
+            }
+
+            // 3. Top Row & Bottom Row of Circular Wire Cross-Sections (NO middle overlapping coils)
+            const wireRadius = Math.max(6.5, Math.min(9.5, (solW / drawnTurns) * 0.34));
+            const stepX = solW / drawnTurns;
+
+            for (let i = 0; i < drawnTurns; i++) {
+                const wx = leftX + stepX * (i + 0.5);
+
+                if (I === 0) {
+                    drawNeutralWireCircle(wx, topY, wireRadius);
+                    drawNeutralWireCircle(wx, bottomY, wireRadius);
+                } else if (I > 0) {
+                    // I > 0: Top = INTO PAGE (⊗, cyan/blue), Bottom = OUT OF PAGE (⊙, amber/orange)
+                    drawWireCrossSection(wx, topY, wireRadius, false);
+                    drawWireCrossSection(wx, bottomY, wireRadius, true);
+                } else {
+                    // I < 0: Top = OUT OF PAGE (⊙, amber/orange), Bottom = INTO PAGE (⊗, cyan/blue)
+                    drawWireCrossSection(wx, topY, wireRadius, true);
+                    drawWireCrossSection(wx, bottomY, wireRadius, false);
+                }
+            }
+
+            // 4. North (N) and South (S) Pole Badges & Length Dimension Indicator
+            ctx.save();
+            if (absI > 0) {
+                // I > 0 => LEFT = N, RIGHT = S | I < 0 => LEFT = S, RIGHT = N
+                const isLeftN = I > 0;
+                drawPoleBadge(leftX - 38, cy, isLeftN ? 'N' : 'S');
+                drawPoleBadge(rightX + 38, cy, isLeftN ? 'S' : 'N');
+            }
+
+            // Length L dimension bracket below bottom wire row
+            const dimY = bottomY + 26;
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(leftX, dimY - 5);
+            ctx.lineTo(leftX, dimY + 5);
+            ctx.moveTo(rightX, dimY - 5);
+            ctx.lineTo(rightX, dimY + 5);
+            ctx.moveTo(leftX, dimY);
+            ctx.lineTo(rightX, dimY);
+            ctx.stroke();
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '12px "JetBrains Mono", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`L = ${state.length.toFixed(1)} cm  (N = ${state.turns} turns)`, cx, dimY + 17);
+            ctx.restore();
+        }
+
+        // Draw circular wire cross-section: isOut = true for ⊙ (amber/orange), false for ⊗ (sky/cyan)
+        function drawWireCrossSection(x, y, r, isOut) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fillStyle = '#0f172a';
+            ctx.fill();
+            ctx.lineWidth = 1.8;
+            ctx.strokeStyle = isOut ? '#f59e0b' : '#38bdf8';
+            ctx.stroke();
+
+            if (isOut) {
+                // Dot ⊙ (Out of page)
+                ctx.beginPath();
+                ctx.arc(x, y, r * 0.34, 0, Math.PI * 2);
+                ctx.fillStyle = '#fbbf24';
+                ctx.fill();
+            } else {
+                // Cross ⊗ (Into page)
+                const d = r * 0.48;
+                ctx.beginPath();
+                ctx.moveTo(x - d, y - d);
+                ctx.lineTo(x + d, y + d);
+                ctx.moveTo(x + d, y - d);
+                ctx.lineTo(x - d, y + d);
+                ctx.strokeStyle = '#7dd3fc';
+                ctx.lineWidth = 1.8;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawNeutralWireCircle(x, y, r) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fillStyle = '#0f172a';
+            ctx.fill();
+            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = '#64748b';
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Draw prominent N / S Pole Badge
+        function drawPoleBadge(x, y, pole) {
+            const isN = pole === 'N';
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(x - 18, y - 18, 36, 36, 9);
+            ctx.fillStyle = isN ? 'rgba(244, 63, 94, 0.22)' : 'rgba(56, 189, 248, 0.22)';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = isN ? '#f43f5e' : '#38bdf8';
+            ctx.stroke();
+
+            ctx.fillStyle = isN ? '#fda4af' : '#7dd3fc';
+            ctx.font = 'bold 17px "JetBrains Mono", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(pole, x, y + 1);
+            ctx.restore();
+        }
+
+        // ------------------------------------------
+        // Mode 2: Long Straight Wire Visualization
+        // ------------------------------------------
+        function drawStraightWireScene(w, h) {
+            const cx = w / 2;
+            const cy = h / 2;
+            const maxRadius = Math.min(w, h) * 0.44;
+            const I = state.current;
+            const absI = Math.abs(I);
+
+            // 1. Concentric magnetic field circles (spacing reflects 1/r decay)
+            if (state.showFieldLines && absI > 0) {
+                const numRings = Math.max(3, Math.round(2 + absI * 0.7));
+                
+                for (let i = 1; i <= numRings; i++) {
+                    const ratio = Math.pow(i / numRings, 1.35);
+                    const r = 32 + ratio * (maxRadius - 32);
+                    const intensity = Math.max(0.18, 1 - ratio * 0.78);
+
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                    ctx.strokeStyle = `rgba(56, 189, 248, ${intensity})`;
+                    ctx.lineWidth = 1.2 + intensity * 1.4;
+                    ctx.stroke();
+
+                    // Directional arrowheads along each circle
+                    const arrowCount = i <= 2 ? 2 : 4;
+                    const angularSpeed = (state.animOffset * 0.025) / (r * 0.03);
+                    // In Canvas coords (x right, y down): -1 is visual Counter-Clockwise (CCW), +1 is Clockwise (CW)
+                    const dirSign = I > 0 ? -1 : 1;
+
+                    for (let a = 0; a < arrowCount; a++) {
+                        const baseAngle = (a * Math.PI * 2) / arrowCount;
+                        const theta = baseAngle + dirSign * angularSpeed;
+                        const ax = cx + r * Math.cos(theta);
+                        const ay = cy + r * Math.sin(theta);
+                        const tangentAngle = theta + (dirSign * Math.PI) / 2;
+                        drawArrowHead(ax, ay, tangentAngle, 7 + intensity * 3, `rgba(125, 211, 252, ${Math.min(1, intensity + 0.25)})`);
+                    }
+                    ctx.restore();
+                }
+            }
+
+            // 2. Observation Point P and radial distance r indicator
+            const pDistPx = 35 + ((state.radius - 1) / 14) * (maxRadius - 35);
+            const px = cx + pDistPx;
+            const py = cy;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.setLineDash([5, 5]);
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(px, py);
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = 'bold 12px "JetBrains Mono", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`r = ${state.radius.toFixed(1)} cm`, cx + pDistPx / 2, cy - 8);
+
+            // Observation point P dot
+            ctx.beginPath();
+            ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fill();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = 'bold 13px "Inter", sans-serif';
+            ctx.fillText('Point P', px, py + 20);
+
+            // Tangent magnetic field vector arrow B at Point P
+            if (absI > 0) {
+                const bRatio = (absI / 10) * (5 / Math.max(2.5, state.radius));
+                const vecLen = Math.min(95, Math.max(25, bRatio * 65));
+                // Right of wire (dx > 0, dy = 0): +I (CCW) points UP (-1 in canvas y); -I (CW) points DOWN (+1)
+                const vecDir = I > 0 ? -1 : 1;
+                const endY = py + vecDir * vecLen;
+
+                ctx.beginPath();
+                ctx.moveTo(px, py);
+                ctx.lineTo(px, endY);
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                drawArrowHead(px, endY, vecDir > 0 ? Math.PI / 2 : -Math.PI / 2, 10, '#fbbf24');
+
+                ctx.fillStyle = '#fde68a';
+                ctx.font = 'bold 13px "JetBrains Mono", sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText('B', px + 10, endY + (vecDir * 5));
+            }
+            ctx.restore();
+
+            // 3. Central wire cross-section
+            ctx.save();
+            const wireRadius = 20;
+            const gradient = ctx.createRadialGradient(cx, cy, wireRadius * 0.4, cx, cy, wireRadius * 1.8);
+            if (I > 0) {
+                gradient.addColorStop(0, 'rgba(245, 158, 11, 0.5)');
+                gradient.addColorStop(1, 'rgba(245, 158, 11, 0)');
+            } else if (I < 0) {
+                gradient.addColorStop(0, 'rgba(244, 63, 94, 0.5)');
+                gradient.addColorStop(1, 'rgba(244, 63, 94, 0)');
+            } else {
+                gradient.addColorStop(0, 'rgba(148, 163, 184, 0.2)');
+                gradient.addColorStop(1, 'rgba(148, 163, 184, 0)');
+            }
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(cx, cy, wireRadius * 1.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, wireRadius, 0, Math.PI * 2);
+            ctx.fillStyle = '#1e293b';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = I > 0 ? '#f59e0b' : (I < 0 ? '#f43f5e' : '#64748b');
+            ctx.stroke();
+
+            if (I > 0) {
+                // Out of page (⊙)
+                ctx.beginPath();
+                ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+                ctx.fillStyle = '#fbbf24';
+                ctx.fill();
+            } else if (I < 0) {
+                // Into page (⊗)
+                const d = 8;
+                ctx.beginPath();
+                ctx.moveTo(cx - d, cy - d);
+                ctx.lineTo(cx + d, cy + d);
+                ctx.moveTo(cx + d, cy - d);
+                ctx.lineTo(cx - d, cy + d);
+                ctx.strokeStyle = '#fb7185';
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('I=0', cx, cy);
+            }
+            ctx.restore();
+        }
+
+        // ------------------------------------------
+        // Exact 2D Biot-Savart Field Vector & Virtual Compass Probe
+        // ------------------------------------------
+        function getMagneticFieldVectorAt(x, y, w, h) {
+            const cx = w / 2;
+            const cy = h / 2;
+            const I = state.current;
+
+            if (I === 0) return { bx: 0, by: 0 };
+
+            if (state.mode === 'wire') {
+                // Wire at (cx, cy):
+                // In canvas coords (x right, y down):
+                // Out of page (⊙, I > 0) -> CCW -> B = +I * (dy, -dx) / r^2
+                // Into page (⊗, I < 0)   -> CW  -> B = -|I| * (dy, -dx) / r^2 = I * (dy, -dx) / r^2
+                const dx = x - cx;
+                const dy = y - cy;
+                const r2 = dx * dx + dy * dy;
+                if (r2 < 25) return { bx: 0, by: 0 };
+                return {
+                    bx: (I * dy) / r2,
+                    by: (-I * dx) / r2
+                };
+            } else {
+                // Exact 2D Biot-Savart superposition over all top & bottom wire cross-sections!
+                // For I > 0:
+                //   Top row (y = topY) has current INTO PAGE (⊗, I_wire = -I) -> CW: (-dy, +dx) / r^2
+                //   Bottom row (y = bottomY) has current OUT OF PAGE (⊙, I_wire = +I) -> CCW: (+dy, -dx) / r^2
+                // Notice: inside solenoid (topY < y < bottomY):
+                //   dyTop > 0 => top wire gives bx = -I * dyTop / r^2 < 0 (LEFTWARD!)
+                //   dyBot < 0 => bottom wire gives bx = +I * dyBot / r^2 < 0 (LEFTWARD!)
+                // Both reinforce LEFTWARD toward Left North Pole!
+                const { solW, leftX, topY, bottomY, drawnTurns } = getSolenoidGeometry(w, h);
+                const stepX = solW / drawnTurns;
+                let bx = 0;
+                let by = 0;
+
+                for (let i = 0; i < drawnTurns; i++) {
+                    const wx = leftX + stepX * (i + 0.5);
+
+                    // Top wire (I_top = -I)
+                    const dxTop = x - wx;
+                    const dyTop = y - topY;
+                    const r2Top = Math.max(80, dxTop * dxTop + dyTop * dyTop);
+                    bx += (-I * dyTop) / r2Top;
+                    by += (I * dxTop) / r2Top;
+
+                    // Bottom wire (I_bot = +I)
+                    const dxBot = x - wx;
+                    const dyBot = y - bottomY;
+                    const r2Bot = Math.max(80, dxBot * dxBot + dyBot * dyBot);
+                    bx += (I * dyBot) / r2Bot;
+                    by += (-I * dxBot) / r2Bot;
+                }
+
+                return { bx, by };
+            }
+        }
+
+        function drawInteractiveCompass(w, h) {
+            const { x, y } = state.compassPos;
+            const field = getMagneticFieldVectorAt(x, y, w, h);
+            const mag = Math.hypot(field.bx, field.by);
+            const hasField = mag > 1e-7;
+            const angle = hasField ? Math.atan2(field.by, field.bx) : -Math.PI / 2;
+
+            // Update live readout bar below canvas
+            const angleReadoutEl = document.getElementById('compass-angle-text');
+            const posReadoutEl = document.getElementById('compass-pos-text');
+            const vecReadoutEl = document.getElementById('compass-vec-text');
+
+            const relX = Math.round(x - w / 2);
+            const relY = Math.round(h / 2 - y); // standard math Y up
+            posReadoutEl.textContent = `(${relX}, ${relY})`;
+
+            if (!hasField) {
+                angleReadoutEl.textContent = "Neutral";
+                vecReadoutEl.textContent = "B̂ = (0.00, 0.00)";
+            } else {
+                const deg = Math.round(((-angle * 180) / Math.PI + 360) % 360);
+                const ux = (field.bx / mag).toFixed(2);
+                const uy = (-field.by / mag).toFixed(2); // math Y up
+                angleReadoutEl.textContent = `${deg}°`;
+                vecReadoutEl.textContent = `B̂ = (${ux}, ${uy})`;
+            }
+
+            ctx.save();
+            ctx.translate(x, y);
+
+            // Compass housing
+            ctx.beginPath();
+            ctx.arc(0, 0, 22, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#94a3b8';
+            ctx.stroke();
+
+            // Dial tick marks
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 8; i++) {
+                const a = (i * Math.PI) / 4;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(a) * 16, Math.sin(a) * 16);
+                ctx.lineTo(Math.cos(a) * 20, Math.sin(a) * 20);
+                ctx.stroke();
+            }
+
+            // Rotate needle along local magnetic field vector
+            ctx.rotate(angle);
+
+            // North-seeking tip (Red)
+            ctx.beginPath();
+            ctx.moveTo(16, 0);
+            ctx.lineTo(0, -4.5);
+            ctx.lineTo(0, 4.5);
+            ctx.closePath();
+            ctx.fillStyle = '#f43f5e';
+            ctx.fill();
+
+            // South tip (Sky Blue)
+            ctx.beginPath();
+            ctx.moveTo(-16, 0);
+            ctx.lineTo(0, -4.5);
+            ctx.lineTo(0, 4.5);
+            ctx.closePath();
+            ctx.fillStyle = '#38bdf8';
+            ctx.fill();
+
+            // Center pivot pin
+            ctx.beginPath();
+            ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawArrowHead(x, y, angle, size, color) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.beginPath();
+            ctx.moveTo(size * 0.6, 0);
+            ctx.lineTo(-size * 0.5, -size * 0.45);
+            ctx.lineTo(-size * 0.25, 0);
+            ctx.lineTo(-size * 0.5, size * 0.45);
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.restore();
+        }
+    </script>
+</body>
+</html>
