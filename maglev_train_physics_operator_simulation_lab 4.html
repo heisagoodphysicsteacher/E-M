@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maglev Train Physics & Operator Simulation Lab</title>
+  <!-- Tailwind CSS (No React) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- KaTeX for Physics Equations -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"></script>
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f1f5f9;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    input[type="range"].lev-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #e0f2fe;
+      margin-top: -7px;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+    }
+    input[type="range"].prop-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      background: #10b981;
+      border: 2px solid #d1fae5;
+      margin-top: -7px;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.7);
+    }
+    .canvas-grid {
+      background-image:
+        linear-gradient(to right, rgba(30, 41, 59, 0.45) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 41, 59, 0.45) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation / Header -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 font-bold text-lg">
+        M
+      </div>
+      <div>
+        <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+          PLKCHC - PHYSICS · Maglev Train Simulation Lab
+        </h1>
+        <p class="text-xs text-slate-400">
+          Electromagnetic Suspension (Repulsion Lift) &amp; Linear Synchronous Motor (LSM) Propulsion
+        </p>
+      </div>
+    </div>
+
+    <!-- Playback Speed Selector -->
+    <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-lg border border-slate-800">
+      <span class="text-xs text-slate-400 px-2 font-medium">Speed:</span>
+      <button data-speed="0.25" class="speed-btn px-2.5 py-1 rounded text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">0.25x Slow-Mo</button>
+      <button data-speed="0.5" class="speed-btn px-2.5 py-1 rounded text-xs font-semibold bg-sky-500 text-slate-950 transition">0.5x Study</button>
+      <button data-speed="1.0" class="speed-btn px-2.5 py-1 rounded text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">1.0x Normal</button>
+      <button data-speed="0" class="speed-btn px-2.5 py-1 rounded text-xs font-semibold text-amber-300 hover:bg-slate-800 transition">Pause</button>
+      <button id="btnStepWave" class="px-2.5 py-1 rounded text-xs font-semibold bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-300 transition" title="Advance train by half a stator pole pitch to see coils flip">Step +1 Pole ⏭</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace: Simulation Canvas First (Left/Top), Operator Controls & Equations (Right/Bottom) -->
+  <main class="flex-1 max-w-[1560px] w-full mx-auto p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- LEFT COLUMN (7 cols): Primary Interactive Simulation Canvas & Live Pole Monitor -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+      <!-- Unobstructed Canvas Container -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-950 overflow-hidden shadow-2xl">
+        <div class="px-4 py-2.5 bg-slate-900/80 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-4">
+            <span class="flex items-center gap-1.5 font-semibold text-rose-400">
+              <span class="w-3 h-3 rounded-sm bg-rose-600 inline-block border border-rose-300"></span> North Pole (N)
+            </span>
+            <span class="flex items-center gap-1.5 font-semibold text-sky-400">
+              <span class="w-3 h-3 rounded-sm bg-sky-600 inline-block border border-sky-300"></span> South Pole (S)
+            </span>
+            <span class="flex items-center gap-1.5 font-semibold text-emerald-400">
+              <span class="w-3 h-0.5 bg-emerald-400 inline-block"></span> Attraction
+            </span>
+            <span class="flex items-center gap-1.5 font-semibold text-amber-400">
+              <span class="w-3 h-0.5 bg-amber-400 inline-block"></span> Repulsion
+            </span>
+          </div>
+          <span class="text-slate-400 font-mono" id="statusBadge">STATUS: GROUNDED ON SKIDS</span>
+        </div>
+
+        <canvas id="maglevCanvas" class="w-full h-[440px] sm:h-[480px] block canvas-grid"></canvas>
+      </div>
+
+      <!-- Live Pole-Switching & Physics Explanation Cards Below Canvas -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400">1. Vertical Levitation Physics</h3>
+            <span id="levStatusTag" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">h = 0.0 mm</span>
+          </div>
+          <p id="levExplainText" class="text-xs text-slate-300 leading-relaxed">
+            Increase <strong>Levitation Current ($I_{\text{lev}}$)</strong> to energize the undercarriage magnets and guideway levitation coils with <strong>like poles facing each other</strong> (N–N and S–S). When upward magnetic repulsion $F_{\text{lev}}$ exceeds gravity $mg$, the train lifts off the track.
+          </p>
+        </div>
+
+        <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">2. Linear Propulsion Pole Switching</h3>
+            <span id="propStatusTag" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">IDLE (0 A)</span>
+          </div>
+          <p id="propExplainText" class="text-xs text-slate-300 leading-relaxed">
+            Engage <strong>Forward</strong> or <strong>Reverse</strong> thrust. Alternating current in the guideway stator coils creates an alternating <strong>N – S – N – S</strong> traveling magnetic wave: track poles ahead <strong>attract</strong> opposite train poles while track poles behind <strong>repel</strong> like train poles.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN (5 cols): Operator Console, Telemetry & Live KaTeX Equations -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+
+      <!-- Operator Control Deck -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl flex flex-col gap-5">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-white">Operator Control Deck</h2>
+          <span class="text-[11px] text-slate-400">Keys: <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">↑/↓</kbd> Lift · <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">←/→</kbd> Drive · <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">Space</kbd> Brake</span>
+        </div>
+
+        <!-- Control 1: Levitation Current -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label for="levCurrentSlider" class="text-xs font-semibold text-sky-300">
+              Levitation Coil Current ($I_{\text{lev}}$)
+            </label>
+            <span id="levCurrentVal" class="font-mono text-sm font-bold text-sky-400">0 A</span>
+          </div>
+          <input id="levCurrentSlider" type="range" min="0" max="500" step="5" value="0" class="w-full lev-slider" />
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <button id="btnDrop" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+              Drop (0 A)
+            </button>
+            <button id="btnHover" class="py-1.5 px-2 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/50 text-xs font-semibold text-sky-300 transition">
+              Hover (25 mm)
+            </button>
+            <button id="btnHighLift" class="py-1.5 px-2 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/50 text-xs font-semibold text-sky-300 transition">
+              High Lift (45 mm)
+            </button>
+          </div>
+        </div>
+
+        <hr class="border-slate-800" />
+
+        <!-- Control 2: Linear Propulsion Current -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label for="propCurrentSlider" class="text-xs font-semibold text-emerald-300">
+              Propulsion Stator Current ($I_{\text{prop}}$)
+            </label>
+            <span id="propCurrentVal" class="font-mono text-sm font-bold text-emerald-400">0 A</span>
+          </div>
+          <input id="propCurrentSlider" type="range" min="-300" max="300" step="10" value="0" class="w-full prop-slider" />
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <button id="btnReverse" class="py-2 px-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-xs font-bold text-amber-300 transition">
+              ◀ Reverse
+            </button>
+            <button id="btnBrake" class="py-2 px-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-xs font-bold text-rose-300 transition">
+              ■ Brake / Stop
+            </button>
+            <button id="btnForward" class="py-2 px-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-xs font-bold text-emerald-300 transition">
+              Forward ▶
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Telemetry Readouts -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-3">
+        <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+          <div class="text-[11px] text-slate-400">Air Gap Height ($h$)</div>
+          <div id="readoutGap" class="text-lg font-mono font-bold text-sky-400 mt-0.5">0.0 mm</div>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+          <div class="text-[11px] text-slate-400">Linear Velocity ($v$)</div>
+          <div id="readoutVel" class="text-lg font-mono font-bold text-emerald-400 mt-0.5">0.00 m/s</div>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+          <div class="text-[11px] text-slate-400">Magnetic Lift ($F_{\text{lev}}$)</div>
+          <div id="readoutLiftForce" class="text-lg font-mono font-bold text-indigo-300 mt-0.5">0.0 kN</div>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+          <div class="text-[11px] text-slate-400">Propulsion Thrust ($F_{\text{prop}}$)</div>
+          <div id="readoutThrustForce" class="text-lg font-mono font-bold text-amber-300 mt-0.5">0.0 kN</div>
+        </div>
+      </div>
+
+      <!-- Governing Physics Equations Panel -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-3">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 border-b border-slate-800 pb-2">
+          Governing Electromagnetic Equations
+        </h3>
+        <div class="text-xs text-slate-300 space-y-2.5">
+          <div class="bg-slate-950/80 p-2.5 rounded-lg border border-slate-800/80">
+            <div class="text-[11px] text-sky-400 font-semibold mb-1">1. Magnetic Repulsion Lift Force (EMS / EDS):</div>
+            <div>$$F_{\text{lev}} = \frac{k_{\text{lev}} I_{\text{lev}}^2}{(h + h_0)^2}, \quad \sum F_y = F_{\text{lev}} - mg = m\ddot{h}$$</div>
+            <div id="eqLiftLive" class="text-[11px] font-mono text-slate-400 mt-1">
+              Train Weight mg = 196.2 kN (m = 20,000 kg)
+            </div>
+          </div>
+
+          <div class="bg-slate-950/80 p-2.5 rounded-lg border border-slate-800/80">
+            <div class="text-[11px] text-emerald-400 font-semibold mb-1">2. Linear Synchronous Motor (LSM) Thrust:</div>
+            <div>$$F_{\text{prop}} = k_{\text{prop}} \, I_{\text{train}} \, I_{\text{prop}} \sin(\Delta\phi) - f_{\text{friction}}$$</div>
+            <div id="eqPropLive" class="text-[11px] font-mono text-slate-400 mt-1">
+              Stator Wave Phase Shift: Δφ = 0° (Synchronized)
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // Render KaTeX formulas on page load
+    document.addEventListener("DOMContentLoaded", () => {
+      if (window.renderMathInElement) {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "$", right: "$", display: false }
+          ]
+        });
+      }
+    });
+
+    // --- Physics & Simulation State ---
+    const canvas = document.getElementById("maglevCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const state = {
+      I_lev: 0,          // 0 to 500 A
+      I_prop: 0,         // -300 to +300 A
+      timeScale: 0.5,    // Default 0.5x Study mode so polarity transitions are crystal clear
+      braking: false,
+
+      h: 0,              // Air gap in mm (0 to 65 mm)
+      vh: 0,             // Vertical velocity (mm/s)
+      x: 0,              // Horizontal displacement in pixels
+      vx: 0,             // Horizontal velocity in m/s
+
+      mass: 20000,       // 20,000 kg
+      g: 9.81,           // m/s^2
+      h0: 20,            // Effective magnetic pole offset (mm)
+      k_lev: 20000 * 9.81 * Math.pow(25 + 20, 2) / Math.pow(270, 2),
+      k_prop: 120,       // N per Ampere of stator propulsion current
+
+      sparks: []
+    };
+
+    // --- UI Elements ---
+    const levSlider = document.getElementById("levCurrentSlider");
+    const propSlider = document.getElementById("propCurrentSlider");
+    const levVal = document.getElementById("levCurrentVal");
+    const propVal = document.getElementById("propCurrentVal");
+
+    const readoutGap = document.getElementById("readoutGap");
+    const readoutVel = document.getElementById("readoutVel");
+    const readoutLiftForce = document.getElementById("readoutLiftForce");
+    const readoutThrustForce = document.getElementById("readoutThrustForce");
+    const statusBadge = document.getElementById("statusBadge");
+    const levStatusTag = document.getElementById("levStatusTag");
+    const propStatusTag = document.getElementById("propStatusTag");
+    const levExplainText = document.getElementById("levExplainText");
+    const propExplainText = document.getElementById("propExplainText");
+    const eqLiftLive = document.getElementById("eqLiftLive");
+    const eqPropLive = document.getElementById("eqPropLive");
+
+    function setLevCurrent(val) {
+      state.I_lev = Math.max(0, Math.min(500, val));
+      levSlider.value = state.I_lev;
+      levVal.textContent = `${state.I_lev} A`;
+    }
+
+    function setPropCurrent(val) {
+      state.braking = false;
+      state.I_prop = Math.max(-300, Math.min(300, val));
+      propSlider.value = state.I_prop;
+      propVal.textContent = `${state.I_prop > 0 ? "+" : ""}${state.I_prop} A`;
+    }
+
+    levSlider.addEventListener("input", (e) => setLevCurrent(Number(e.target.value)));
+    propSlider.addEventListener("input", (e) => setPropCurrent(Number(e.target.value)));
+
+    // Preset Buttons
+    document.getElementById("btnDrop").addEventListener("click", () => setLevCurrent(0));
+    document.getElementById("btnHover").addEventListener("click", () => setLevCurrent(270));
+    document.getElementById("btnHighLift").addEventListener("click", () => setLevCurrent(390));
+
+    document.getElementById("btnForward").addEventListener("click", () => setPropCurrent(180));
+    document.getElementById("btnReverse").addEventListener("click", () => setPropCurrent(-180));
+    document.getElementById("btnBrake").addEventListener("click", () => {
+      setPropCurrent(0);
+      state.braking = true;
+    });
+
+    // Playback Speed Buttons
+    document.querySelectorAll(".speed-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.timeScale = Number(btn.dataset.speed);
+        document.querySelectorAll(".speed-btn").forEach((b) => {
+          b.classList.remove("bg-sky-500", "text-slate-950");
+          b.classList.add("text-slate-300");
+        });
+        btn.classList.remove("text-slate-300");
+        btn.classList.add("bg-sky-500", "text-slate-950");
+      });
+    });
+
+    // Step +1 Pole button: advances train by 48 px (1 stator coil spacing) so you can watch coils switch polarity
+    document.getElementById("btnStepWave").addEventListener("click", () => {
+      const dir = state.I_prop < -5 ? -1 : 1;
+      if (state.I_prop === 0) setPropCurrent(180);
+      state.x += dir * 48;
+      if (state.h < 25) setLevCurrent(270);
+    });
+
+    // Keyboard Controls
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setLevCurrent(state.I_lev + 20);
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setLevCurrent(state.I_lev - 20);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setPropCurrent(state.I_prop + 30);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setPropCurrent(state.I_prop - 30);
+      } else if (e.code === "Space") {
+        e.preventDefault();
+        setPropCurrent(0);
+        state.braking = true;
+      }
+    });
+
+    // High-DPI Canvas Resize
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    // --- Physics Integration Step ---
+    function stepPhysics(dt) {
+      if (dt <= 0) return;
+
+      const weight = state.mass * state.g;
+
+      // 1. Vertical Levitation Dynamics
+      const F_lev = (state.k_lev * state.I_lev * state.I_lev) / Math.pow(state.h + state.h0, 2);
+      const dampingY = 6.5 * state.vh;
+      const ay_mm = ((F_lev - weight) / state.mass) * 1000 - dampingY;
+
+      state.vh += ay_mm * dt;
+      state.h += state.vh * dt;
+
+      if (state.h <= 0) {
+        state.h = 0;
+        if (state.vh < 0) state.vh = 0;
+      } else if (state.h > 65) {
+        state.h = 65;
+        if (state.vh > 0) state.vh = 0;
+      }
+
+      // 2. Horizontal Propulsion Dynamics
+      const coupling = state.I_lev > 20 ? Math.exp(-Math.max(0, state.h - 25) / 140) : 0.65;
+      let F_prop = state.k_prop * state.I_prop * coupling;
+
+      const isGrounded = state.h < 1.5;
+      if (isGrounded) {
+        const maxStaticFriction = 18000;
+        if (Math.abs(state.vx) < 0.02 && Math.abs(F_prop) <= maxStaticFriction) {
+          F_prop = 0;
+          state.vx = 0;
+        } else {
+          const kineticFriction = 12000 * Math.sign(state.vx || F_prop);
+          F_prop -= kineticFriction;
+        }
+      }
+
+      const dragCoeff = state.braking ? 38000 : 4200;
+      const F_drag = dragCoeff * state.vx;
+
+      const ax = (F_prop - F_drag) / state.mass;
+      state.vx += ax * dt;
+
+      const maxSpeed = 5.5;
+      if (state.vx > maxSpeed) state.vx = maxSpeed;
+      if (state.vx < -maxSpeed) state.vx = -maxSpeed;
+      if (Math.abs(state.vx) < 0.005 && state.I_prop === 0) state.vx = 0;
+
+      // Advance horizontal position (pixels)
+      const pxPerMeter = 46;
+      state.x += state.vx * pxPerMeter * dt;
+
+      // Friction sparks when scraping along guideway
+      if (isGrounded && Math.abs(state.vx) > 0.15 && Math.random() < 0.65) {
+        state.sparks.push({
+          xOffset: (Math.random() - 0.5) * 260,
+          y: 0,
+          vx: -state.vx * 18 + (Math.random() - 0.5) * 40,
+          vy: -20 - Math.random() * 45,
+          life: 1.0
+        });
+      }
+
+      for (let i = state.sparks.length - 1; i >= 0; i--) {
+        const s = state.sparks[i];
+        s.xOffset += s.vx * dt;
+        s.y += s.vy * dt;
+        s.vy += 140 * dt;
+        s.life -= 2.4 * dt;
+        if (s.life <= 0) state.sparks.splice(i, 1);
+      }
+
+      updateUI(F_lev, F_prop, isGrounded);
+    }
+
+    function updateUI(F_lev, F_prop, isGrounded) {
+      readoutGap.textContent = `${state.h.toFixed(1)} mm`;
+      readoutVel.textContent = `${state.vx.toFixed(2)} m/s`;
+      readoutLiftForce.textContent = `${(F_lev / 1000).toFixed(1)} kN`;
+      readoutThrustForce.textContent = `${(F_prop / 1000).toFixed(1)} kN`;
+
+      levStatusTag.textContent = `h = ${state.h.toFixed(1)} mm`;
+      propStatusTag.textContent =
+        state.I_prop > 0
+          ? `FORWARD (+${state.I_prop} A) ➔`
+          : state.I_prop < 0
+          ? `⬅ REVERSE (${state.I_prop} A)`
+          : state.braking
+          ? "EDDY BRAKING"
+          : "IDLE (0 A)";
+
+      if (isGrounded && Math.abs(state.vx) > 0.1) {
+        statusBadge.textContent = "WARNING: SKID FRICTION (LEVITATE FIRST!)";
+        statusBadge.className = "font-mono text-amber-400 font-bold";
+      } else if (state.h >= 2.0) {
+        statusBadge.textContent = `LEVITATING · GAP ${state.h.toFixed(1)} mm · ${
+          Math.abs(state.vx) > 0.05 ? (state.vx > 0 ? "MOVING RIGHT ➔" : "⬅ MOVING LEFT") : "HOVERING"
+        }`;
+        statusBadge.className = "font-mono text-emerald-400 font-bold";
+      } else {
+        statusBadge.textContent = "STATUS: GROUNDED ON SKIDS";
+        statusBadge.className = "font-mono text-slate-400";
+      }
+
+      eqLiftLive.textContent = `F_lev = ${(F_lev / 1000).toFixed(1)} kN vs. Weight mg = 196.2 kN`;
+
+      if (state.I_prop > 0) {
+        eqPropLive.textContent = `Alternating N–S–N–S Wave → RIGHT: Opposite poles ahead pull, like poles behind push`;
+        propExplainText.innerHTML = `<strong>Forward Wave (+${state.I_prop} A, Moving Right ➔):</strong> Guideway stator coils form an alternating <strong>N – S – N – S</strong> pattern shifted ahead of the train. Coils to the <strong>right</strong> (ahead) have the <strong>opposite pole</strong> (<span class="text-emerald-400 font-semibold">ATTRACT ➔</span>), while coils to the <strong>left</strong> (behind) have the <strong>same pole</strong> (<span class="text-amber-400 font-semibold">REPEL ➔</span>).`;
+      } else if (state.I_prop < 0) {
+        eqPropLive.textContent = `Alternating N–S–N–S Wave ← LEFT: Opposite poles on left pull, like poles on right push`;
+        propExplainText.innerHTML = `<strong>Reverse Wave (${state.I_prop} A, Moving Left ⬅):</strong> Guideway stator polarity reverses so coils to the <strong>left</strong> (ahead in reverse) have the <strong>opposite pole</strong> (<span class="text-emerald-400 font-semibold">⬅ ATTRACT</span>), while coils to the <strong>right</strong> (behind) have the <strong>same pole</strong> (<span class="text-amber-400 font-semibold">⬅ REPEL</span>).`;
+      } else {
+        eqPropLive.textContent = `Stator Wave Paused: Guideway propulsion coils unenergized`;
+        propExplainText.innerHTML = `Engage <strong>Forward</strong> or <strong>Reverse</strong> thrust. Alternating current in the guideway stator coils creates an alternating <strong>N – S – N – S</strong> traveling magnetic wave: track poles ahead <strong>attract</strong> opposite train poles while track poles behind <strong>repel</strong> like train poles.`;
+      }
+
+      if (state.I_lev > 0) {
+        levExplainText.innerHTML = `<strong>Repulsion Lift Active (${state.I_lev} A):</strong> Train undercarriage magnets (<strong>N</strong> / <strong>S</strong>) face <strong>identical poles</strong> on the guideway directly below, generating <strong>${(F_lev / 1000).toFixed(1)} kN</strong> of upward magnetic repulsion.`;
+      } else {
+        levExplainText.innerHTML = `Increase <strong>Levitation Current ($I_{\\text{lev}}$)</strong> to energize the undercarriage magnets and guideway levitation coils with <strong>like poles facing each other</strong> (N–N and S–S). When upward magnetic repulsion $F_{\\text{lev}}$ exceeds gravity $mg$, the train lifts off the track.`;
+      }
+    }
+
+    // --- Drawing Helpers ---
+    function drawPoleBox(x, y, w, h, pole, labelOverride) {
+      const isNorth = pole === "N";
+      ctx.save();
+      ctx.fillStyle = isNorth ? "#e11d48" : "#0284c7";
+      ctx.strokeStyle = isNorth ? "#fda4af" : "#7dd3fc";
+      ctx.lineWidth = 1.8;
+
+      ctx.beginPath();
+      ctx.roundRect(x - w / 2, y - h / 2, w, h, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 13px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(labelOverride || pole, x, y + 0.5);
+      ctx.restore();
+    }
+
+    function drawArrow(x1, y1, x2, y2, color, lineWidth = 2.4) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 6) return;
+      const angle = Math.atan2(dy, dx);
+      const headLen = 8;
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = "round";
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // --- Main Render Loop ---
+    function render() {
+      const w = canvas.getBoundingClientRect().width;
+      const h = canvas.getBoundingClientRect().height;
+      ctx.clearRect(0, 0, w, h);
+
+      const guidewayTopY = h - 108;
+      const centerX = w / 2;
+
+      const visualGapPx = (state.h / 65) * 58;
+      const trainBottomY = guidewayTopY - visualGapPx;
+
+      // 1. High-Contrast Moving Scenery (Overhead Distance Gantries + Ground Sleepers)
+      // When train moves RIGHT (state.x increases), background scenery moves LEFT (-state.x)
+      const markerSpacing = 230; // 5 meters per post at 46 px/m
+      const shiftX = ((-state.x % markerSpacing) + markerSpacing) % markerSpacing;
+      const baseIndex = Math.floor(state.x / markerSpacing);
+
+      ctx.save();
+      let postIdx = -1;
+      for (let mx = -markerSpacing + shiftX; mx < w + markerSpacing; mx += markerSpacing) {
+        const meterMark = (baseIndex + postIdx) * 5;
+        postIdx++;
+
+        // Vertical Gantry Pillar
+        ctx.strokeStyle = "rgba(100, 116, 139, 0.55)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(mx, 34);
+        ctx.lineTo(mx, guidewayTopY);
+        ctx.stroke();
+
+        // Top Gantry Crossbar & Distance Sign
+        ctx.fillStyle = "#1e293b";
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(mx - 24, 24, 48, 20, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#e0f2fe";
+        ctx.font = "bold 11px monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`${meterMark}m`, mx, 34);
+      }
+      ctx.restore();
+
+      // 2. Concrete Guideway Beam & Scrolling Track Sleepers
+      ctx.save();
+      const beamGrad = ctx.createLinearGradient(0, guidewayTopY, 0, h);
+      beamGrad.addColorStop(0, "#1e293b");
+      beamGrad.addColorStop(1, "#0f172a");
+      ctx.fillStyle = beamGrad;
+      ctx.fillRect(0, guidewayTopY, w, h - guidewayTopY);
+
+      const sleeperSpacing = 46; // 1 meter per sleeper
+      const sleeperShift = ((-state.x % sleeperSpacing) + sleeperSpacing) % sleeperSpacing;
+      ctx.fillStyle = "rgba(56, 189, 248, 0.28)";
+      for (let sx = -sleeperSpacing + sleeperShift; sx < w + sleeperSpacing; sx += sleeperSpacing) {
+        ctx.fillRect(sx - 4, guidewayTopY + 1, 8, 5);
+      }
+
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, guidewayTopY);
+      ctx.lineTo(w, guidewayTopY);
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. Guideway Stator Coils (True Alternating N - S - N - S Traveling Wave)
+      // Train has 4 bogie magnets spaced 96 px apart:
+      //   Mag 0 at -144 px (N), Mag 1 at -48 px (S), Mag 2 at +48 px (N), Mag 3 at +144 px (S)
+      // Stator coils sit every 48 px (half-pitch) with strictly alternating N - S - N - S polarity!
+      // When Forward (propDir = +1, Moving RIGHT ➔), wave shifts LEFT by 24 px (-statorPitch / 2):
+      //   k = -3 (-168 px): S  -> behind Mag 0 (N@-144)  [Note: Mag 0's pushing coil is k=-3? Wait!]
+      // 3. Guideway Stator Coils (Fixed to Ground Track & Dynamically Switching Polarity as Train Passes!)
+      // Physical coils are embedded in the concrete guideway every 48 px (statorPitch).
+      // As the train moves by state.x, each physical coil moves across the screen at (centerX + k*48 - state.x)
+      // and switches its N/S polarity at the exact moment a train bogie magnet passes directly over it!
+      const pitch = 96;
+      const statorPitch = 48;
+      const propDir = state.I_prop > 5 ? 1 : state.I_prop < -5 ? -1 : 0;
+
+      const trainMagnets = [
+        { dx: -1.5 * pitch, pole: "N" }, // -144 px
+        { dx: -0.5 * pitch, pole: "S" }, //  -48 px
+        { dx:  0.5 * pitch, pole: "N" }, //  +48 px
+        { dx:  1.5 * pitch, pole: "S" }  // +144 px
+      ];
+
+      // Physical track coils anchored to world coordinates (worldX = k * statorPitch)
+      const firstK = Math.floor((state.x - centerX - 60) / statorPitch);
+      const lastK = Math.ceil((state.x + centerX + 60) / statorPitch);
+
+      const activeTrackCoils = [];
+
+      for (let k = firstK; k <= lastK; k++) {
+        const worldX = k * statorPitch;
+        const relX = worldX - state.x; // Coil position relative to train center!
+        const gx = centerX + relX;
+
+        let coilPole = null;
+        let role = "OFF";
+        let pairedMag = null;
+        let justSwitched = false;
+
+        if (propDir !== 0) {
+          // Find nearest train magnet (each bogie magnet covers a ±48 px zone around itself)
+          let minAbsDiff = Infinity;
+          for (const mag of trainMagnets) {
+            const diff = relX - mag.dx;
+            if (Math.abs(diff) < minAbsDiff) {
+              minAbsDiff = Math.abs(diff);
+              pairedMag = mag;
+            }
+          }
+
+          if (pairedMag && minAbsDiff <= statorPitch) {
+            const diff = relX - pairedMag.dx;
+            // Highlight coil when a train magnet passes right over its center (|diff| < 7 px -> polarity flip instant!)
+            if (Math.abs(diff) < 7) {
+              justSwitched = true;
+            }
+
+            // Ahead of train magnet (sign(diff) === propDir) -> OPPOSITE pole (ATTRACT)
+            // Behind train magnet (sign(diff) !== propDir) -> SAME pole (REPEL)
+            const isAhead = diff * propDir >= 0;
+            if (isAhead) {
+              coilPole = pairedMag.pole === "N" ? "S" : "N";
+              role = "ATTRACT";
+            } else {
+              coilPole = pairedMag.pole;
+              role = "REPEL";
+            }
+          } else {
+            // Outside train bogie: continue the alternating N-S-S-N stator wave smoothly
+            const wavePhase = Math.floor((relX + 2 * pitch) / statorPitch);
+            const mod4 = ((wavePhase % 4) + 4) % 4;
+            const forwardPattern = ["N", "S", "S", "N"];
+            const basePole = forwardPattern[mod4];
+            coilPole = propDir === 1 ? basePole : (basePole === "N" ? "S" : "N");
+          }
+        } else if (state.I_lev > 10) {
+          // Levitation-only mode: guideway coils under each train magnet match SAME pole for upward repulsion
+          for (const mag of trainMagnets) {
+            if (Math.abs(relX - mag.dx) <= statorPitch * 0.55) {
+              coilPole = mag.pole;
+              role = "LIFT";
+              pairedMag = mag;
+              break;
+            }
+          }
+        }
+
+        const coilY = guidewayTopY + 24;
+        ctx.save();
+        ctx.fillStyle = justSwitched ? "#312e81" : "#0f172a";
+        ctx.strokeStyle = justSwitched ? "#facc15" : (coilPole ? "#64748b" : "#334155");
+        ctx.lineWidth = justSwitched ? 2.5 : 1.5;
+        ctx.beginPath();
+        ctx.roundRect(gx - 20, coilY - 15, 40, 30, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Physical coil ID number (#k) so you can see fixed coils stay on the track while flipping N <-> S!
+        ctx.fillStyle = "#64748b";
+        ctx.font = "9px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(`#${k}`, gx, coilY + 24);
+
+        // Copper winding indicator lines
+        ctx.strokeStyle = justSwitched ? "#facc15" : (coilPole ? "#f59e0b" : "#475569");
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(gx - 18, coilY - 17);
+        ctx.lineTo(gx + 18, coilY - 17);
+        ctx.moveTo(gx - 18, coilY + 17);
+        ctx.lineTo(gx + 18, coilY + 17);
+        ctx.stroke();
+
+        if (coilPole) {
+          drawPoleBox(gx, coilY, 32, 22, coilPole);
+          if (justSwitched) {
+            ctx.fillStyle = "#fde047";
+            ctx.font = "bold 9px Inter, sans-serif";
+            ctx.fillText("FLIP!", gx, coilY - 22);
+          }
+          if (pairedMag && (role === "ATTRACT" || role === "REPEL")) {
+            activeTrackCoils.push({ gx, coilY, coilPole, role, nearestMag: pairedMag });
+          }
+        } else {
+          ctx.fillStyle = "#64748b";
+          ctx.font = "10px monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("OFF", gx, coilY);
+        }
+        ctx.restore();
+      }
+
+      // Guideway label
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "bold 11px Inter, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("GUIDEWAY STATOR COILS (ALTERNATING N - S - N - S TRAVELING WAVE)", 16, h - 14);
+
+      // 4. Draw Train Body & Bogie Skirt
+      const trainWidth = 430;
+      const trainHeight = 86;
+      const bogieHeight = 28;
+      const bodyBottomY = trainBottomY - bogieHeight;
+      const bodyTopY = bodyBottomY - trainHeight;
+
+      // Landing Skids (touch guideway when h = 0)
+      ctx.save();
+      ctx.fillStyle = "#64748b";
+      ctx.fillRect(centerX - 150, trainBottomY - 6, 44, 6);
+      ctx.fillRect(centerX + 106, trainBottomY - 6, 44, 6);
+      ctx.restore();
+
+      // Undercarriage Bogie Frame
+      ctx.save();
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(centerX - 195, bodyBottomY, 390, bogieHeight - 4, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Aerodynamic Maglev Carriage Body
+      ctx.save();
+      const bodyGrad = ctx.createLinearGradient(0, bodyTopY, 0, bodyBottomY);
+      bodyGrad.addColorStop(0, "#f8fafc");
+      bodyGrad.addColorStop(0.75, "#cbd5e1");
+      bodyGrad.addColorStop(1, "#94a3b8");
+      ctx.fillStyle = bodyGrad;
+
+      ctx.beginPath();
+      ctx.moveTo(centerX - trainWidth / 2 + 36, bodyTopY);
+      ctx.lineTo(centerX + trainWidth / 2 - 36, bodyTopY);
+      ctx.quadraticCurveTo(centerX + trainWidth / 2 + 12, bodyTopY + 8, centerX + trainWidth / 2 + 24, bodyBottomY);
+      ctx.lineTo(centerX - trainWidth / 2 - 24, bodyBottomY);
+      ctx.quadraticCurveTo(centerX - trainWidth / 2 - 12, bodyTopY + 8, centerX - trainWidth / 2 + 36, bodyTopY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Racing Stripe
+      ctx.fillStyle = "#0284c7";
+      ctx.fillRect(centerX - trainWidth / 2 + 4, bodyBottomY - 22, trainWidth - 8, 7);
+
+      // Passenger Windows
+      ctx.fillStyle = "#0f172a";
+      for (let wx = -140; wx <= 110; wx += 52) {
+        ctx.beginPath();
+        ctx.roundRect(centerX + wx, bodyTopY + 22, 36, 26, 5);
+        ctx.fill();
+      }
+
+      // Directional Headlights & Tail Lights
+      if (state.vx >= -0.02) {
+        ctx.fillStyle = state.vx > 0.05 ? "#34d399" : "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(centerX + trainWidth / 2 + 8, bodyBottomY - 12, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#f43f5e";
+        ctx.beginPath();
+        ctx.arc(centerX - trainWidth / 2 - 8, bodyBottomY - 12, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "#34d399";
+        ctx.beginPath();
+        ctx.arc(centerX - trainWidth / 2 - 8, bodyBottomY - 12, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#f43f5e";
+        ctx.beginPath();
+        ctx.arc(centerX + trainWidth / 2 + 8, bodyBottomY - 12, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Prominent Train Nameplate: PLKCHC - PHYSICS
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "900 13px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("PLKCHC - PHYSICS", centerX, bodyTopY + 13);
+      ctx.restore();
+
+      // Dynamic Airflow Streamlines & Travel Direction Pill Above Train
+      if (Math.abs(state.vx) > 0.05) {
+        const dir = Math.sign(state.vx);
+        const speedNorm = Math.min(1, Math.abs(state.vx) / 5.5);
+
+        ctx.save();
+        ctx.strokeStyle = `rgba(52, 211, 153, ${0.35 + 0.55 * speedNorm})`;
+        ctx.lineWidth = 2;
+        ctx.lineCap = "round";
+
+        for (let s = 0; s < 3; s++) {
+          const sy = bodyTopY - 10 + s * 22;
+          const phase = ((state.x * 1.4 + s * 95) % 240 + 240) % 240;
+          const startX = dir > 0
+            ? centerX + trainWidth / 2 + 30 - phase
+            : centerX - trainWidth / 2 - 30 + phase;
+          const len = 36 + speedNorm * 34;
+
+          ctx.beginPath();
+          ctx.moveTo(startX, sy);
+          ctx.lineTo(startX - dir * len, sy);
+          ctx.stroke();
+        }
+
+        // Direction Banner Pill above train roof
+        const pillText = dir > 0 ? "MOVING RIGHT (FORWARD) ➔" : "⬅ MOVING LEFT (REVERSE)";
+        ctx.fillStyle = "rgba(6, 78, 59, 0.92)";
+        ctx.strokeStyle = "#34d399";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(centerX - 108, bodyTopY - 38, 216, 22, 11);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#a7f3d0";
+        ctx.font = "bold 11px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(pillText, centerX, bodyTopY - 27);
+        ctx.restore();
+      }
+
+      // 5. Draw Train Undercarriage Magnets & Live Force Interactions
+      const trainMagY = bodyBottomY + 12;
+      const trackCoilY = guidewayTopY + 24;
+
+      trainMagnets.forEach((mag) => {
+        const mx = centerX + mag.dx;
+        drawPoleBox(mx, trainMagY, 34, 22, mag.pole);
+
+        // A. Vertical Levitation Repulsion Field Lines & Upward Force Vector
+        if (state.I_lev > 10) {
+          const intensity = Math.min(1, state.I_lev / 350);
+          ctx.save();
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.35 + 0.55 * intensity})`;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+
+          const midY = (trainMagY + 11 + guidewayTopY) / 2;
+          ctx.beginPath();
+          ctx.moveTo(mx - 12, trainMagY + 12);
+          ctx.quadraticCurveTo(mx - 18, midY, mx - 12, guidewayTopY - 2);
+          ctx.moveTo(mx + 12, trainMagY + 12);
+          ctx.quadraticCurveTo(mx + 18, midY, mx + 12, guidewayTopY - 2);
+          ctx.stroke();
+          ctx.restore();
+
+          const arrowLen = 16 + intensity * 24;
+          drawArrow(mx, trainMagY - 14, mx, trainMagY - 14 - arrowLen, "#38bdf8", 2.4);
+        }
+
+        // B. Horizontal Propulsion Force Arrow on Train Bogie
+        if (propDir !== 0) {
+          const thrustArrowLen = 24 + (Math.abs(state.I_prop) / 300) * 26;
+          drawArrow(
+            mx,
+            trainMagY - 26,
+            mx + propDir * thrustArrowLen,
+            trainMagY - 26,
+            "#10b981",
+            2.8
+          );
+        }
+      });
+
+      // C. Draw Exact Pole-to-Pole Attraction & Repulsion Lines Between Guideway Coils and Train Magnets
+      if (propDir !== 0) {
+        activeTrackCoils.forEach((coil) => {
+          const mx = centerX + coil.nearestMag.dx;
+          if (coil.role === "ATTRACT") {
+            drawArrow(mx, trainMagY + 11, coil.gx, trackCoilY - 12, "#10b981", 2.2);
+          } else if (coil.role === "REPEL") {
+            drawArrow(coil.gx, trackCoilY - 12, mx, trainMagY + 11, "#f59e0b", 2.2);
+          }
+        });
+
+        // Clear Legend Labels for the Center-Left Pair so Students Can Verify Pole Interaction
+        const attractSample = activeTrackCoils.find((c) => c.role === "ATTRACT" && Math.abs(c.gx - centerX) < 100);
+        const repelSample = activeTrackCoils.find((c) => c.role === "REPEL" && Math.abs(c.gx - centerX) < 130);
+
+        ctx.save();
+        ctx.font = "bold 10px Inter, sans-serif";
+        ctx.textAlign = "center";
+
+        if (attractSample) {
+          const mx = centerX + attractSample.nearestMag.dx;
+          ctx.fillStyle = "#34d399";
+          ctx.fillText(
+            `ATTRACT (${attractSample.nearestMag.pole}↔${attractSample.coilPole})`,
+            (mx + attractSample.gx) / 2,
+            guidewayTopY - 7
+          );
+        }
+
+        if (repelSample) {
+          const mx = centerX + repelSample.nearestMag.dx;
+          ctx.fillStyle = "#fbbf24";
+          ctx.fillText(
+            `REPEL (${repelSample.nearestMag.pole}↔${repelSample.coilPole})`,
+            (mx + repelSample.gx) / 2,
+            guidewayTopY - 7
+          );
+        }
+        ctx.restore();
+      }
+
+      // 6. Air Gap Dimension Callout Bracket (Left of Train)
+      const bracketX = centerX - trainWidth / 2 - 42;
+      ctx.save();
+      ctx.strokeStyle = "#38bdf8";
+      ctx.fillStyle = "#38bdf8";
+      ctx.lineWidth = 1.5;
+
+      ctx.beginPath();
+      ctx.moveTo(bracketX - 6, guidewayTopY);
+      ctx.lineTo(bracketX + 6, guidewayTopY);
+      ctx.moveTo(bracketX - 6, trainBottomY);
+      ctx.lineTo(bracketX + 6, trainBottomY);
+      ctx.moveTo(bracketX, guidewayTopY);
+      ctx.lineTo(bracketX, trainBottomY);
+      ctx.stroke();
+
+      ctx.font = "bold 11px monospace";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`h = ${state.h.toFixed(1)} mm`, bracketX - 10, (guidewayTopY + trainBottomY) / 2);
+      ctx.restore();
+
+      // 7. Friction Sparks (if scraping along track)
+      state.sparks.forEach((s) => {
+        ctx.save();
+        ctx.fillStyle = `rgba(251, 191, 36, ${s.life})`;
+        ctx.beginPath();
+        ctx.arc(centerX + s.xOffset, guidewayTopY + s.y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    // --- Animation Loop ---
+    let lastTime = performance.now();
+    function loop(now) {
+      const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      stepPhysics(rawDt * state.timeScale);
+      render();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
